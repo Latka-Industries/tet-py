@@ -125,3 +125,61 @@ def test_publish_schema_change_needs_replace(tmp_path: Path) -> None:
     assert generation == 2
     with tet.open(package) as f:
         np.testing.assert_array_equal(f.read_numpy("temp"), np.arange(4, dtype=np.float64))
+
+
+def test_publish_carries_current_datasets_forward(tmp_path: Path) -> None:
+    src_a = tmp_path / "a.tet"
+    src_b = tmp_path / "b.tet"
+    write_dataset(src_a, "temp", np.array([1.0, 2.0], dtype=np.float64))
+    write_dataset(src_b, "pressure", np.array([3.0, 4.0], dtype=np.float64))
+
+    package = tmp_path / "carry.tet.d"
+    tet.ingest(package, src_a, part_id="p0", session_id="s0", create=True)
+    tet.publish(package, ["p0"])
+    tet.ingest(package, src_b, part_id="p1", session_id="s1")
+    generation = tet.publish(package, ["p1"])
+    assert generation == 2
+    with tet.open(package) as f:
+        np.testing.assert_array_equal(f.read_numpy("temp"), np.array([1.0, 2.0]))
+        np.testing.assert_array_equal(f.read_numpy("pressure"), np.array([3.0, 4.0]))
+
+
+def test_publish_overwrite_needs_replace(tmp_path: Path) -> None:
+    src1 = tmp_path / "g1.tet"
+    src2 = tmp_path / "g2.tet"
+    write_dataset(src1, "temp", np.array([1.0, 2.0], dtype=np.float64))
+    write_dataset(src2, "temp", np.array([9.0, 8.0], dtype=np.float64))
+
+    package = tmp_path / "overwrite.tet.d"
+    tet.ingest(package, src1, part_id="p0", session_id="s0", create=True)
+    tet.publish(package, ["p0"])
+    tet.ingest(package, src2, part_id="p1", session_id="s1")
+    with pytest.raises(tet.CatalogError, match="overlapping dataset claims"):
+        tet.publish(package, ["p1"])
+    generation = tet.publish(package, ["p1"], replace=["temp"])
+    assert generation == 2
+    with tet.open(package) as f:
+        np.testing.assert_array_equal(f.read_numpy("temp"), np.array([9.0, 8.0]))
+
+
+def test_publish_drop_leaves_dataset_out(tmp_path: Path) -> None:
+    src_a = tmp_path / "a.tet"
+    src_b = tmp_path / "b.tet"
+    write_dataset(src_a, "temp", np.array([1.0, 2.0], dtype=np.float64))
+    write_dataset(src_b, "pressure", np.array([3.0, 4.0], dtype=np.float64))
+
+    package = tmp_path / "drop.tet.d"
+    tet.ingest(package, src_a, part_id="p0", session_id="s0", create=True)
+    tet.ingest(package, src_b, part_id="p1", session_id="s1")
+    tet.publish(package, ["p0", "p1"])
+    assert tet.publish(package, [], drop=["temp"], dry_run=True) == 2
+    with tet.open(package) as f:
+        assert f.generation == 1
+        np.testing.assert_array_equal(f.read_numpy("temp"), np.array([1.0, 2.0]))
+    generation = tet.publish(package, [], drop=["temp"])
+    assert generation == 2
+    with tet.open(package) as f:
+        assert "temp" not in f.datasets()
+        np.testing.assert_array_equal(f.read_numpy("pressure"), np.array([3.0, 4.0]))
+    with pytest.raises(tet.CatalogError, match="cannot drop a dataset that is not in CURRENT"):
+        tet.publish(package, [], drop=["temp"])

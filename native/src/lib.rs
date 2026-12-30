@@ -864,14 +864,16 @@ fn package_ingest(
 /// Seal `part_ids` into generation `generation` (`None` = next id after `CURRENT`).
 ///
 /// When `dry_run` is true, run claim / schema checks only (no seal, no `CURRENT` flip).
-/// `replace` lists dataset names allowed to change dtype/shape vs sealed `CURRENT`.
+/// `replace` lists dataset names allowed to change vs sealed `CURRENT`.
+/// `drop` lists `CURRENT` dataset names to leave out of the new generation.
+/// `part_ids` may be empty when `drop` is not.
 ///
 /// # Errors
 ///
-/// [`CatalogError`] when parts are missing, claims overlap, schema conflicts, or the
-/// publish lock is held.
+/// [`CatalogError`] when parts are missing, claims overlap, schema conflicts, a drop
+/// request is invalid, or the publish lock is held.
 #[pyfunction]
-#[pyo3(signature = (package, generation, part_ids, *, dry_run=false, replace=None))]
+#[pyo3(signature = (package, generation, part_ids, *, dry_run=false, replace=None, drop=None))]
 #[allow(clippy::needless_pass_by_value)]
 fn package_publish(
     package: PathBuf,
@@ -879,6 +881,7 @@ fn package_publish(
     part_ids: Vec<String>,
     dry_run: bool,
     replace: Option<Vec<String>>,
+    drop: Option<Vec<String>>,
 ) -> PyResult<u64> {
     let pkg = TetPackage::open(&package).map_err(|err| catalog_err(&err))?;
     let generation = match generation {
@@ -887,6 +890,7 @@ fn package_publish(
     };
     let options = PublishPartsOptions {
         replace: replace.unwrap_or_default(),
+        drop: drop.unwrap_or_default(),
     };
     if dry_run {
         let validation = dry_run_publish_parts_with_options(&pkg, generation, &part_ids, &options)
