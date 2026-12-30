@@ -19,10 +19,11 @@ def _publish_values(
     create: bool,
     session_id: str = "s0",
     part_id: str | None = None,
+    replace: list[str] | None = None,
 ) -> int:
     write_dataset(src, "values", arr)
     chosen = tet.ingest(package, src, create=create, session_id=session_id, part_id=part_id)
-    return tet.publish(package, [chosen])
+    return tet.publish(package, [chosen], replace=replace)
 
 
 def test_package_pin_survives_current_advance(tmp_path: Path) -> None:
@@ -47,6 +48,7 @@ def test_package_pin_survives_current_advance(tmp_path: Path) -> None:
         create=False,
         session_id="s1",
         part_id="values-b",
+        replace=["values"],
     )
     assert gen2 == 2
 
@@ -82,5 +84,6 @@ def test_uri_generation_and_memory_store_match_local(tmp_path: Path) -> None:
         create=False,
         session_id="s1",
         part_id="values-next",
+        replace=["values"],
     )
     np.testing.assert_array_equal(mem.read_numpy("values"), arr)

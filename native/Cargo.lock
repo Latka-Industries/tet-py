@@ -1934,7 +1934,7 @@ dependencies = [
 
 [[package]]
 name = "tet-py"
-version = "0.8.3"
+version = "0.9.0"
 dependencies = [
  "numpy",
  "pyo3",
@@ -1945,15 +1945,16 @@ dependencies = [
 
 [[package]]
 name = "tetration"
-version = "0.8.3"
+version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "19a327d686f1e4f808d4813edf424031baac11e879467d41438a0235ed10fba1"
+checksum = "a468e0cc918ddac780b7649fd93ff8cb300f988e20ad3448f3db71137f31de87"
 dependencies = [
  "argus-chunk",
  "bytemuck",
  "csv",
  "futures",
  "half",
+ "libc",
  "memmap2",
  "object_store",
  "rayon",

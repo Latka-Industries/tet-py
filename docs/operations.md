@@ -582,7 +582,7 @@ with tet.open("demo.tet.d") as f:
     f.read_numpy("values")
 ```
 
-`ingest` copies one sealed `.tet` into `staging/<session>/` and writes `PART_META`. `publish` merges the named parts, seals `generations/<G>/packed.tet`, and updates `CURRENT`. Pass `generation=` to choose `G`; the default is one past the current pointer. `dry_run=True` runs claim / schema checks without sealing. Differing-byte claim overlaps and dtype/shape changes vs sealed `CURRENT` raise `CatalogError`; pass `replace=["dataset"]` to allow a schema change in G+1. Identical-byte overlaps are allowed. This does not expose concurrent shard writers.
+`ingest` copies one sealed `.tet` into `staging/<session>/` and writes `PART_META`. `publish` merges the named parts onto `CURRENT`, seals `generations/<G>/packed.tet`, and updates `CURRENT`. Datasets already in `CURRENT` are carried forward. Pass `generation=` to choose `G`; the default is one past the current pointer. `dry_run=True` runs claim / schema / drop checks without sealing. Differing-byte overlaps and dtype/shape changes vs sealed `CURRENT` raise `CatalogError`; pass `replace=["dataset"]` to overwrite a published dataset. Pass `drop=["dataset"]` to leave a `CURRENT` dataset out of G+1 (`part_ids` may be empty for a drop-only publish). Identical-byte overlaps are allowed. This does not expose concurrent shard writers. `MemoryStore.publish` / `S3Store.publish` still have no `replace` or `drop`.
 
 `tet.pack("demo.tet.d", "demo.tet")` copies the sealed `CURRENT` image to a standalone `.tet`. Pass `remove_package=True` to delete the package only after size/hash/layout verify (close pinned readers first).
 

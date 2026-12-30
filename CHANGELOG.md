@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-30
+
+### Added
+
+- `tet.publish(..., drop=None)` leaves named `CURRENT` datasets out of the next generation (THI-936).
+
+### Changed
+
+- Pin tetration **0.9.0** from crates.io and align the package version (**0.9.0**).
+
 ## [0.8.3] - 2026-10-25
 
 ### Changed

@@ -91,6 +91,7 @@ def package_publish(
     *,
     dry_run: bool = False,
     replace: list[str] | None = None,
+    drop: list[str] | None = None,
 ) -> int: ...
 def package_pack(
     package: Path,

@@ -331,6 +331,7 @@ def publish(
     generation: int | None = None,
     dry_run: bool = False,
     replace: Sequence[str] | None = None,
+    drop: Sequence[str] | None = None,
 ) -> int:
     """Seal ``part_ids`` into one generation and point ``CURRENT`` at it.
 
@@ -339,7 +340,8 @@ def publish(
     package
         ``.tet.d`` directory.
     part_ids
-        Staging part ids to include in the publish set.
+        Staging part ids to include in the publish set. May be empty when
+        ``drop`` names at least one ``CURRENT`` dataset.
     generation
         Generation id to seal. Default: one past the current pointer (``1`` on a
         new package).
@@ -347,8 +349,12 @@ def publish(
         When true, run claim / schema checks only: no seal, no ``CURRENT`` flip.
         Returns the generation that a real publish would use.
     replace
-        Dataset names allowed to change dtype/shape relative to sealed ``CURRENT``
-        (opt-in G+1 replace). Default: reject schema changes.
+        Dataset names allowed to change relative to sealed ``CURRENT`` (dtype,
+        shape, values, or metadata). Default: reject schema changes and
+        differing-byte overlaps with ``CURRENT``.
+    drop
+        Dataset names in sealed ``CURRENT`` to leave out of the new generation.
+        Default: carry every ``CURRENT`` dataset forward.
 
     Returns
     -------
@@ -362,6 +368,7 @@ def publish(
         list(part_ids),
         dry_run=dry_run,
         replace=list(replace) if replace is not None else None,
+        drop=list(drop) if drop is not None else None,
     )
     return int(sealed)
 
